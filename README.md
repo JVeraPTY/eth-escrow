@@ -1,20 +1,20 @@
-# Proyecto Escrow DApp
+# Escrow DApp Project
 
-## Estado actual
+## Current Status
 
-Este repositorio ya incluye una implementacion funcional de una DApp de escrow para intercambio OTC de tokens ERC20 sobre una red local de Anvil.
+This repository already includes a working escrow DApp implementation for OTC ERC20 token swaps on a local Anvil network.
 
-La version actual es una **v2 funcional** construida sobre una base simple:
+The current version is a **functional v2** built on top of a simple base:
 
-- Solo swaps completos.
-- Solo tokens ERC20 permitidos por whitelist del owner.
-- Con expiracion obligatoria por operacion.
-- Con fulfiller reservado opcional.
-- Sin fees.
-- Sin partial fills.
-- Pensado para red local y demostracion educativa.
+- Full swaps only.
+- Only ERC20 tokens allowed by the owner whitelist.
+- Mandatory expiration per operation.
+- Optional reserved fulfiller.
+- No fees.
+- No partial fills.
+- Intended for local development and educational demos.
 
-## Arquitectura real del repositorio
+## Actual Repository Structure
 
 ```text
 eth-escrow/
@@ -41,27 +41,27 @@ eth-escrow/
 └── README.md
 ```
 
-## Funcionalidades implementadas
+## Implemented Features
 
-### Smart contract
+### Smart Contract
 
-- `addToken(address)`: agrega tokens ERC20 permitidos.
-- `createOperation(tokenOffered, tokenRequested, amountOffered, amountRequested, reservedFulfiller, expiresAt)`: crea una operacion y custodia `tokenOffered`.
-- `completeOperation(operationId)`: transfiere `tokenRequested` al creador y libera `tokenOffered` al fulfiller.
-- `cancelOperation(operationId)`: devuelve el token custodiado al creador.
+- `addToken(address)`: adds allowed ERC20 tokens.
+- `createOperation(tokenOffered, tokenRequested, amountOffered, amountRequested, reservedFulfiller, expiresAt)`: creates an operation and escrows `tokenOffered`.
+- `completeOperation(operationId)`: transfers `tokenRequested` to the creator and releases `tokenOffered` to the fulfiller.
+- `cancelOperation(operationId)`: returns the escrowed token to the creator.
 - `getAllowedTokens()`, `getAllOperations()`, `getOperation()`, `operationsCount()`, `isOperationExpired()`.
 
 ### Frontend
 
-- Conexion con MetaMask.
-- Vista de tokens permitidos.
-- Alta de tokens por owner.
-- Creacion de operaciones con `approve + create`, expiracion y fulfiller reservado opcional.
-- Listado de operaciones con auto-refresh cada 5 segundos.
-- Filtros `all`, `active`, `completed`, `expired` y `mine`.
-- Completar operaciones con `approve + complete`.
-- Cancelar operaciones por el creador.
-- Panel de balances para contrato y cuentas de Anvil.
+- MetaMask connection.
+- Allowed token view.
+- Owner-only token allowlisting.
+- Operation creation with `approve + create`, expiration, and optional reserved fulfiller.
+- Operation list with auto-refresh every 5 seconds.
+- `all`, `active`, `completed`, `expired`, and `mine` filters.
+- Operation completion with `approve + complete`.
+- Creator-side cancellation.
+- Balance panel for the contract and Anvil accounts.
 
 ## Stack
 
@@ -73,7 +73,7 @@ eth-escrow/
 - TypeScript
 - ethers `v6`
 
-## Requisitos
+## Requirements
 
 - `anvil`
 - `forge`
@@ -82,207 +82,199 @@ eth-escrow/
 - `npm`
 - MetaMask
 
-## Arranque rapido
+## Quick Start
 
-### 1. Levantar Anvil
+### 1. Start Anvil
 
 ```bash
 anvil
 ```
 
-La red local queda disponible en:
+The local network will be available at:
 
 - RPC URL: `http://localhost:8545`
 - Chain ID: `31337`
 
-### 2. Desplegar contratos y tokens mock
+### 2. Deploy the Contracts and Mock Tokens
 
-Desde la raiz del proyecto:
+From the project root:
 
 ```bash
 ./deploy.sh
 ```
 
-Este script:
+This script:
 
-- Despliega `Escrow`.
-- Despliega `TokenA` y `TokenB`.
-- Agrega ambos tokens al whitelist.
-- Mintea `1000` tokens de cada tipo a tres cuentas de Anvil.
-- Actualiza `web/lib/contracts.ts`.
-- Genera `deployment-info.txt`.
+- Deploys `Escrow`.
+- Deploys `TokenA` and `TokenB`.
+- Adds both tokens to the whitelist.
+- Mints `1000` tokens of each type to three Anvil accounts.
+- Updates `web/lib/contracts.ts`.
+- Generates `deployment-info.txt`.
 
-### 3. Instalar dependencias del frontend
+### 3. Install Frontend Dependencies
 
 ```bash
 cd web
 npm install
 ```
 
-### 4. Levantar el frontend
+### 4. Start the Frontend
 
 ```bash
 npm run dev
 ```
 
-En esta sesion el frontend quedo levantado correctamente en `http://localhost:3001` porque `3000` estaba ocupado.
+In this session the frontend started correctly at `http://localhost:3001` because `3000` was already in use.
 
-## Configuracion de MetaMask
+## MetaMask Setup
 
-Agregar una red personalizada con estos datos:
+Add a custom network with these values:
 
 - RPC URL: `http://localhost:8545`
 - Chain ID: `31337`
 - Currency Symbol: `ETH`
 
-Importar estas cuentas de prueba si quieres reproducir el flujo:
+Import these test accounts if you want to reproduce the full flow:
 
-- Cuenta 0
+- Account 0
   - Address: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
   - Private Key: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
-- Cuenta 1
+- Account 1
   - Address: `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
   - Private Key: `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d`
-- Cuenta 2
+- Account 2
   - Address: `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC`
   - Private Key: `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a`
 
-## Direcciones locales del ultimo deployment
+## Latest Local Deployment Addresses
 
-Si ejecutaste `./deploy.sh` sobre una instancia limpia de Anvil como la validada en esta sesion, quedaron estas direcciones:
+If you ran `./deploy.sh` on the current local chain, these were the resulting addresses:
 
-- Escrow: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
-- TokenA: `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`
-- TokenB: `0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0`
+- Escrow: `0x0B306BF915C4d645ff596e518fAf3F9669b97016`
+- TokenA: `0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1`
+- TokenB: `0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE`
 
-Nota: si reinicias Anvil y vuelves a desplegar desde una cadena limpia, estas direcciones normalmente se mantienen; si cambias nonce, clave o estado previo, pueden variar.
+Note: if you restart Anvil and redeploy from a clean local chain, these addresses will usually remain stable; if nonce, key, or chain state changes, they may differ.
 
-## Pruebas del contrato
+## Contract Tests
 
-Desde `sc/`:
+From `sc/`:
 
 ```bash
 forge build
 forge test
 ```
 
-Estado validado:
+Validated status:
 
-- `26/26` tests pasando en `sc/test/Escrow.t.sol`.
+- `26/26` tests passing in `sc/test/Escrow.t.sol`.
 
-## Flujo end-to-end validado en V1
+## Validated End-to-End Flow in V1
 
-Se ejecuto una prueba real usando `cast` sobre Anvil con este escenario:
+A real test was executed with `cast` on Anvil using this scenario:
 
-1. La cuenta `0` aprobo `100 TKA` al contrato Escrow.
-2. La cuenta `0` creo la operacion `#0` pidiendo `50 TKB`.
-3. Se verifico que el contrato custodiaba `100 TKA`.
-4. La cuenta `1` aprobo `50 TKB`.
-5. La cuenta `1` completo la operacion `#0`.
-6. Se verifico que la operacion quedo cerrada y que los balances cambiaron correctamente.
+1. Account `0` approved `100 TKA` to the Escrow contract.
+2. Account `0` created operation `#0` asking for `50 TKB`.
+3. The contract was verified to be holding `100 TKA`.
+4. Account `1` approved `50 TKB`.
+5. Account `1` completed operation `#0`.
+6. The operation was verified as closed and balances were verified as updated correctly.
 
-### Resultado final de la prueba E2E
+### Final E2E Result
 
 - `operationId = 0`
 - `active = false`
 - `fulfiller = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
 
-Balances finales:
+Final balances:
 
-- Cuenta `0`
+- Account `0`
   - `TKA = 900`
   - `TKB = 1050`
-- Cuenta `1`
+- Account `1`
   - `TKA = 1100`
   - `TKB = 950`
-- Contrato Escrow
+- Escrow Contract
   - `TKA = 0`
 
-Eso confirma que el swap atomico base funciona correctamente.
+This confirms that the base atomic swap flow works correctly.
 
-## Novedades de la V2
+## V2 Additions
 
-- Cada orden debe incluir expiracion.
-- Una orden puede ser publica o reservada para una address concreta.
-- El frontend ya usa `operationsCount() + getOperation()` para leer operaciones.
-- La UI muestra expiracion, orden reservada y filtros por estado.
+- Every order must include an expiration.
+- An order can be public or reserved for a specific address.
+- The frontend now uses `operationsCount() + getOperation()` to read operations.
+- The UI shows expiration, reserved orders, and status filters.
 
-## Direcciones locales del ultimo deployment V2
+## V2 Scope and Limitations
 
-Si ejecutaste `./deploy.sh` en la cadena local actual, quedaron estas direcciones:
-
-- Escrow: `0x0B306BF915C4d645ff596e518fAf3F9669b97016`
-- TokenA: `0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1`
-- TokenB: `0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE`
-
-## Alcance y limitaciones de la v2
-
-- No soporta tokens fee-on-transfer.
-- No soporta partial fills.
-- No soporta fees.
-- `getAllOperations()` sigue existiendo por compatibilidad, pero el frontend ya no depende de el para operar.
-- La allowlist esta centralizada en el owner.
-- Las operaciones vencidas no se completan, pero siguen visibles en historial.
+- Fee-on-transfer tokens are not supported.
+- Partial fills are not supported.
+- Fees are not supported.
+- `getAllOperations()` still exists for compatibility, but the frontend no longer depends on it.
+- The allowlist is centralized under the owner.
+- Expired operations cannot be completed, but they remain visible in history.
 
 ## Troubleshooting
 
-### `MetaMask no se conecta`
+### `MetaMask does not connect`
 
-Verifica:
+Check:
 
-- Que MetaMask este en `http://localhost:8545`.
-- Que la red use `Chain ID 31337`.
-- Que tengas importada alguna de las cuentas de prueba.
+- MetaMask is using `http://localhost:8545`.
+- The network uses `Chain ID 31337`.
+- At least one test account is imported.
 
 ### `Failed to parse one or more deployment addresses`
 
-Verifica:
+Check:
 
-- Que `anvil` este corriendo antes de ejecutar `./deploy.sh`.
-- Que `deploy.sh` se este ejecutando contra `http://localhost:8545`.
+- `anvil` is running before executing `./deploy.sh`.
+- `deploy.sh` is targeting `http://localhost:8545`.
 
 ### `Insufficient allowance`
 
-Pasa cuando:
+This happens when:
 
-- No aprobaste el token antes de crear o completar.
+- The token was not approved before creating or completing an operation.
 
-En el frontend, los componentes ya ejecutan `approve` antes de la accion principal.
+In the frontend, the components already execute `approve` before the main action.
 
 ### `Operation is not active`
 
-Pasa cuando:
+This happens when:
 
-- Intentas completar o cancelar una operacion ya cerrada.
+- You try to complete or cancel an already closed operation.
 
 ### `Operation expired`
 
-Pasa cuando:
+This happens when:
 
-- La orden ya supero su `expiresAt`.
+- The order has already passed its `expiresAt`.
 
 ### `Reserved Order`
 
-Pasa cuando:
+This happens when:
 
-- La orden fue creada para un fulfiller concreto y estas intentando completarla desde otra cuenta.
+- The order was created for a specific fulfiller and you are trying to complete it from a different account.
 
 ### `Cannot complete your own operation`
 
-Pasa cuando:
+This happens when:
 
-- El creador intenta completar la operacion que el mismo abrio.
+- The creator tries to complete the same operation they created.
 
-## Mejoras futuras
+## Future Improvements
 
-1. Agregar fees.
-2. Permitir partial fills.
-3. Agregar historial indexado mas rico.
-4. Implementar pruebas E2E automatizadas con Playwright.
-5. Agregar indexacion por eventos.
-6. Soporte multi-chain.
-7. Mejorar UX de allowances y mapping de custom errors.
+1. Add protocol fees.
+2. Allow partial fills.
+3. Add richer indexed history.
+4. Implement automated E2E tests with Playwright.
+5. Add event-based indexing.
+6. Add multi-chain support.
+7. Improve allowance UX and custom error mapping.
 
-## Licencia
+## License
 
 MIT
