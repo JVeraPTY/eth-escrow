@@ -1,363 +1,287 @@
-# Proyecto Escrow DApp - Guía para Estudiantes
+# Proyecto Escrow DApp
 
-## Objetivo del Proyecto
+## Estado actual
 
-Crear una aplicación descentralizada (DApp) completa para realizar intercambios seguros de tokens ERC20 utilizando un contrato inteligente de escrow. El proyecto incluye:
+Este repositorio ya incluye una implementacion funcional de una DApp de escrow para intercambio OTC de tokens ERC20 sobre una red local de Anvil.
 
-- **Smart Contract**: Contrato Escrow en Solidity que gestiona operaciones de intercambio de tokens
-- **Frontend Web**: Aplicación Next.js que permite interactuar con el contrato
-- **Integración Web3**: Conexión con MetaMask usando ethers.js
+La version actual es una **v2 funcional** construida sobre una base simple:
 
-## Funcionalidades Principales
+- Solo swaps completos.
+- Solo tokens ERC20 permitidos por whitelist del owner.
+- Con expiracion obligatoria por operacion.
+- Con fulfiller reservado opcional.
+- Sin fees.
+- Sin partial fills.
+- Pensado para red local y demostracion educativa.
 
-1. **Agregar Tokens**: El owner puede autorizar qué tokens ERC20 se pueden intercambiar
-2. **Crear Operación**: Usuario 1 deposita Token A y solicita Token B a cambio
-3. **Completar Operación**: Usuario 2 proporciona Token B y recibe Token A
-4. **Cancelar Operación**: Usuario 1 puede cancelar y recuperar sus tokens
-5. **Visualizar Estado**: Panel de debug para ver balances y operaciones activas
+## Arquitectura real del repositorio
 
-## Arquitectura del Proyecto
-
-```
-90_escrow/
-├── sc/                          # Smart Contracts (Foundry)
+```text
+eth-escrow/
+├── sc/
+│   ├── foundry.toml
 │   ├── src/
-│   │   └── Escrow.sol          # Contrato principal
+│   │   ├── Escrow.sol
+│   │   └── mocks/
+│   │       └── MockERC20.sol
 │   ├── script/
-│   │   └── Deploy.s.sol        # Script de deployment
+│   │   └── Deploy.s.sol
 │   └── test/
-│       └── Escrow.t.sol        # Tests del contrato
-│
-├── web/                         # Frontend (Next.js 14)
+│       └── Escrow.t.sol
+├── web/
 │   ├── app/
-│   │   └── page.tsx            # Página principal
 │   ├── components/
-│   │   ├── ConnectButton.tsx   # Conectar wallet
-│   │   ├── AddToken.tsx        # Agregar tokens permitidos
-│   │   ├── CreateOperation.tsx # Crear operación de swap
-│   │   ├── OperationsList.tsx  # Lista de operaciones
-│   │   └── BalanceDebug.tsx    # Debug de balances
-│   └── lib/
-│       ├── ethereum.tsx        # Context provider de Ethereum
-│       └── contracts.ts        # ABIs y direcciones
-│
-├── deploy.sh                    # Script de deployment automático
-└── README_ESTUDIANTE.md        # Este archivo
+│   ├── lib/
+│   │   ├── contracts.ts
+│   │   ├── ethereum.tsx
+│   │   └── format.ts
+│   └── package.json
+├── deploy.sh
+├── deployment-info.txt
+└── README.md
 ```
 
-## Pasos para Realizar el Proyecto con IA
+## Funcionalidades implementadas
 
-### Fase 1: Setup Inicial
+### Smart contract
 
-**Prompt sugerido:**
-```
-Necesito crear un proyecto DApp de escrow para intercambio de tokens ERC20.
-Estructura:
-- Smart contracts con Foundry
-- Frontend con Next.js 14 y ethers.js
-- Debe permitir crear operaciones de swap, completarlas y cancelarlas
+- `addToken(address)`: agrega tokens ERC20 permitidos.
+- `createOperation(tokenOffered, tokenRequested, amountOffered, amountRequested, reservedFulfiller, expiresAt)`: crea una operacion y custodia `tokenOffered`.
+- `completeOperation(operationId)`: transfiere `tokenRequested` al creador y libera `tokenOffered` al fulfiller.
+- `cancelOperation(operationId)`: devuelve el token custodiado al creador.
+- `getAllowedTokens()`, `getAllOperations()`, `getOperation()`, `operationsCount()`, `isOperationExpired()`.
 
-Crea la estructura básica del proyecto con los directorios necesarios.
-```
+### Frontend
 
-### Fase 2: Smart Contract
+- Conexion con MetaMask.
+- Vista de tokens permitidos.
+- Alta de tokens por owner.
+- Creacion de operaciones con `approve + create`, expiracion y fulfiller reservado opcional.
+- Listado de operaciones con auto-refresh cada 5 segundos.
+- Filtros `all`, `active`, `completed`, `expired` y `mine`.
+- Completar operaciones con `approve + complete`.
+- Cancelar operaciones por el creador.
+- Panel de balances para contrato y cuentas de Anvil.
 
-**Prompt sugerido:**
-```
-Crea el contrato Escrow.sol con estas funcionalidades:
-- Heredar de Ownable y ReentrancyGuard de OpenZeppelin
-- addToken(address): solo owner puede agregar tokens permitidos
-- createOperation(tokenA, tokenB, amountA, amountB): crear operación de swap
-  * Transferir tokenA del usuario al contrato
-  * Guardar la operación como activa
-- completeOperation(operationId): completar swap
-  * Transferir tokenB del usuario2 al usuario1
-  * Transferir tokenA del contrato al usuario2
-  * Solo puede completarla alguien diferente al creador
-- cancelOperation(operationId): cancelar operación
-  * Devolver tokenA al creador
-  * Solo el creador puede cancelar
-- getAllowedTokens(): retornar lista de tokens permitidos
-- getAllOperations(): retornar todas las operaciones
+## Stack
 
-Incluye eventos para TokenAdded, OperationCreated, OperationCompleted, OperationCancelled
-```
+- Solidity `0.8.24`
+- Foundry
+- OpenZeppelin
+- Next.js `14`
+- React `18`
+- TypeScript
+- ethers `v6`
 
-**Prompt de pruebas:**
-```
-Crea tests completos para el contrato Escrow.sol usando Foundry.
-Prueba todos los casos: happy path, reverts, edge cases.
-```
+## Requisitos
 
-### Fase 3: Scripts de Deployment
+- `anvil`
+- `forge`
+- `cast`
+- `node`
+- `npm`
+- MetaMask
 
-**Prompt sugerido:**
-```
-Crea un script deploy.sh que:
-1. Despliegue el contrato Escrow
-2. Despliegue dos tokens ERC20 de prueba (TokenA y TokenB)
-3. Agregue ambos tokens al contrato Escrow
-4. Mint 1000 tokens de cada tipo a las cuentas de test de Anvil:
-   - 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-   - 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
-   - 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
-5. Actualice automáticamente la dirección del contrato en web/lib/contracts.ts
-6. Genere un archivo deployment-info.txt con las direcciones
+## Arranque rapido
 
-El script debe asumir que Anvil ya está corriendo en http://localhost:8545
-```
-
-### Fase 4: Frontend - Setup Base
-
-**Prompt sugerido:**
-```
-Crea el setup base del frontend:
-1. Configurar Next.js 14 con TypeScript
-2. Instalar ethers.js v6
-3. Configurar Tailwind CSS v4
-4. Crear el context provider de Ethereum en lib/ethereum.tsx que:
-   - Gestione la conexión con MetaMask
-   - Provea provider, signer, account
-   - Auto-reconecte al refrescar la página
-5. Crear lib/contracts.ts con los ABIs del contrato Escrow y ERC20
-```
-
-### Fase 5: Componente de Conexión
-
-**Prompt sugerido:**
-```
-Crea el componente ConnectButton.tsx que:
-- Muestre "Connect Wallet" si no está conectado
-- Al hacer clic, conecte con MetaMask
-- Si está conectado, muestre la dirección abreviada (0x1234...5678)
-- Incluya un botón de disconnect
-- Evite errores de hidratación con el hook de mounted
-```
-
-### Fase 6: Componente AddToken
-
-**Prompt sugerido:**
-```
-Crea el componente AddToken.tsx que:
-- Muestre un formulario para agregar la dirección de un token
-- Al enviar, llame a addToken() del contrato
-- Muestre la dirección del contrato Escrow
-- Liste todos los tokens ya agregados con su símbolo y dirección
-- Solo el owner puede usar esta función
-```
-
-### Fase 7: Componente CreateOperation
-
-**Prompt sugerido:**
-```
-Crea el componente CreateOperation.tsx que:
-- Tenga dropdowns para seleccionar Token A y Token B desde los tokens permitidos
-- Campos numéricos para Amount A y Amount B
-- Al enviar, ejecute en un solo paso:
-  1. approve() de Token A al contrato Escrow
-  2. createOperation() con los parámetros ingresados
-- Muestre mensajes de éxito/error
-- Refresque la página después de crear exitosamente
-```
-
-### Fase 8: Componente OperationsList
-
-**Prompt sugerido:**
-```
-Crea el componente OperationsList.tsx que:
-- Liste todas las operaciones usando getAllOperations()
-- Para cada operación muestre:
-  * ID, creador, tokens involucrados, cantidades
-  * Estado: Active o Closed
-- Si el usuario conectado es el creador y está activa:
-  * Botón "Cancel Operation"
-- Si el usuario conectado NO es el creador y está activa:
-  * Botón "Complete Operation" que ejecute approve + completeOperation en un paso
-- Auto-refresque cada 5 segundos
-- Maneje el caso cuando no hay operaciones (array vacío)
-```
-
-### Fase 9: Componente BalanceDebug
-
-**Prompt sugerido:**
-```
-Crea el componente BalanceDebug.tsx que:
-- Muestre los balances de ETH y tokens para:
-  1. El contrato Escrow (destacado en azul)
-  2. Account #0: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-  3. Account #1: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
-  4. Account #2: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
-- Incluya un botón "Refresh" para actualizar manualmente
-- Maneje el caso cuando no hay tokens aún (array vacío)
-```
-
-### Fase 10: Página Principal
-
-**Prompt sugerido:**
-```
-Crea la página principal app/page.tsx que:
-- Muestre el header con título "Escrow DApp" y el ConnectButton
-- Si no está conectado: mensaje de bienvenida
-- Si está conectado: grid con 3 columnas:
-  * Columna 1: AddToken y CreateOperation
-  * Columna 2: OperationsList
-  * Columna 3: BalanceDebug
-- Footer con información del proyecto
-```
-
-### Fase 11: Manejo de Errores
-
-**Prompt sugerido:**
-```
-Agrega manejo de errores robusto en todos los componentes:
-- Si getAllowedTokens() falla (0 tokens), usar array vacío
-- Si getAllOperations() falla (0 operaciones), usar array vacío
-- Mostrar mensajes de error claros al usuario
-- Manejar errores de MetaMask (usuario rechaza transacción, etc)
-```
-
-### Fase 12: Testing End-to-End
-
-**Prompt sugerido:**
-```
-Documenta el flujo de prueba completo:
-1. Iniciar Anvil
-2. Ejecutar deploy.sh
-3. Importar cuentas de test en MetaMask
-4. Agregar tokens permitidos
-5. Crear operación con cuenta 1
-6. Cambiar a cuenta 2 en MetaMask
-7. Completar operación con cuenta 2
-8. Verificar balances actualizados
-9. Probar cancelación de operación
-```
-
-## Flujo de Uso Típico
-
-### 1. Setup del Entorno
+### 1. Levantar Anvil
 
 ```bash
-# Terminal 1: Iniciar Anvil (blockchain local)
 anvil
+```
 
-# Terminal 2: Desplegar contratos
-cd /path/to/90_escrow
+La red local queda disponible en:
+
+- RPC URL: `http://localhost:8545`
+- Chain ID: `31337`
+
+### 2. Desplegar contratos y tokens mock
+
+Desde la raiz del proyecto:
+
+```bash
 ./deploy.sh
+```
 
-# Terminal 3: Iniciar frontend
+Este script:
+
+- Despliega `Escrow`.
+- Despliega `TokenA` y `TokenB`.
+- Agrega ambos tokens al whitelist.
+- Mintea `1000` tokens de cada tipo a tres cuentas de Anvil.
+- Actualiza `web/lib/contracts.ts`.
+- Genera `deployment-info.txt`.
+
+### 3. Instalar dependencias del frontend
+
+```bash
 cd web
 npm install
+```
+
+### 4. Levantar el frontend
+
+```bash
 npm run dev
 ```
 
-### 2. Configurar MetaMask
+En esta sesion el frontend quedo levantado correctamente en `http://localhost:3001` porque `3000` estaba ocupado.
 
-- Agregar red local: http://localhost:8545, Chain ID: 31337
-- Importar las 3 cuentas de test usando sus private keys (mostradas por Anvil)
+## Configuracion de MetaMask
 
-### 3. Usar la DApp
+Agregar una red personalizada con estos datos:
 
-**Como Owner (Cuenta 0):**
-1. Conectar wallet
-2. Agregar tokens permitidos (TokenA y TokenB ya están desplegados)
-3. Ver que aparecen en la lista
+- RPC URL: `http://localhost:8545`
+- Chain ID: `31337`
+- Currency Symbol: `ETH`
 
-**Como Usuario 1 (Cuenta 0):**
-1. Crear operación: Ofrecer 100 TKA por 50 TKB
-2. Aprobar y confirmar en MetaMask (2 transacciones)
-3. Ver la operación en la lista como "Active"
+Importar estas cuentas de prueba si quieres reproducir el flujo:
 
-**Como Usuario 2 (Cuenta 1 o 2):**
-1. Cambiar de cuenta en MetaMask
-2. Ver la operación creada por Usuario 1
-3. Click en "Complete Operation"
-4. Aprobar y confirmar en MetaMask (2 transacciones)
-5. Ver que la operación cambia a "Closed"
-6. Verificar en BalanceDebug que los tokens se intercambiaron
+- Cuenta 0
+  - Address: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
+  - Private Key: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
+- Cuenta 1
+  - Address: `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
+  - Private Key: `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d`
+- Cuenta 2
+  - Address: `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC`
+  - Private Key: `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a`
 
-**Cancelación (Usuario 1):**
-1. Si no se completó, Usuario 1 puede cancelar
-2. Click en "Cancel Operation"
-3. Los tokens regresan al creador
+## Direcciones locales del ultimo deployment
 
-## Tecnologías Utilizadas
+Si ejecutaste `./deploy.sh` sobre una instancia limpia de Anvil como la validada en esta sesion, quedaron estas direcciones:
 
-- **Solidity 0.8.13**: Lenguaje de smart contracts
-- **Foundry**: Framework para desarrollo y testing de contratos
-- **OpenZeppelin**: Librerías estándar (Ownable, ReentrancyGuard, IERC20)
-- **Next.js 14**: Framework de React con App Router
-- **TypeScript**: Tipado estático
-- **Ethers.js v6**: Librería para interactuar con Ethereum
-- **Tailwind CSS v4**: Estilos
-- **MetaMask**: Wallet de navegador
+- Escrow: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
+- TokenA: `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`
+- TokenB: `0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0`
 
-## Conceptos Clave Aprendidos
+Nota: si reinicias Anvil y vuelves a desplegar desde una cadena limpia, estas direcciones normalmente se mantienen; si cambias nonce, clave o estado previo, pueden variar.
 
-### Smart Contracts
-- Patrón Escrow para intercambios seguros
-- Control de acceso con Ownable
-- Protección contra reentrancy
-- Gestión de tokens ERC20
-- Eventos para tracking
-- Modifiers personalizados
+## Pruebas del contrato
 
-### Frontend Web3
-- Conexión con wallet (MetaMask)
-- Firma de transacciones
-- Lectura de estado del contrato (view functions)
-- Escritura en blockchain (transacciones)
-- Manejo de aprobaciones ERC20
-- Auto-refresh de datos
+Desde `sc/`:
 
-### Flujo de Trabajo
-- Deployment automatizado
-- Testing de contratos
-- Gestión de direcciones de contratos
-- Debugging con balance tracking
-- Manejo de múltiples cuentas
+```bash
+forge build
+forge test
+```
 
-## Troubleshooting Común
+Estado validado:
 
-### Error: "could not decode result data"
-**Causa**: Intentar llamar `getAllowedTokens()` o `getAllOperations()` cuando el array está vacío.
-**Solución**: Agregar try-catch y usar array vacío como fallback.
+- `26/26` tests pasando en `sc/test/Escrow.t.sol`.
 
-### Error: "Cannot complete your own operation"
-**Causa**: Intentar completar una operación que tu mismo creaste.
-**Solución**: Cambiar de cuenta en MetaMask antes de completar.
+## Flujo end-to-end validado en V1
 
-### Error: "Insufficient allowance"
-**Causa**: No se aprobó el token antes de crear/completar la operación.
-**Solución**: Los componentes ya manejan approve automáticamente.
+Se ejecuto una prueba real usando `cast` sobre Anvil con este escenario:
 
-### Error: "Operation is not active"
-**Causa**: Intentar completar/cancelar una operación ya cerrada.
-**Solución**: Refrescar la lista de operaciones.
+1. La cuenta `0` aprobo `100 TKA` al contrato Escrow.
+2. La cuenta `0` creo la operacion `#0` pidiendo `50 TKB`.
+3. Se verifico que el contrato custodiaba `100 TKA`.
+4. La cuenta `1` aprobo `50 TKB`.
+5. La cuenta `1` completo la operacion `#0`.
+6. Se verifico que la operacion quedo cerrada y que los balances cambiaron correctamente.
 
-### MetaMask no se conecta
-**Causa**: Red incorrecta o cuentas no importadas.
-**Solución**: Verificar que MetaMask está en localhost:8545 con Chain ID 31337.
+### Resultado final de la prueba E2E
 
-## Siguientes Pasos / Mejoras Posibles
+- `operationId = 0`
+- `active = false`
+- `fulfiller = 0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
 
-1. **Agregar fees**: Cobrar una comisión por cada swap
-2. **Expiración temporal**: Operaciones que expiren después de X tiempo
-3. **Ofertas parciales**: Permitir completar solo parte de una operación
-4. **Sistema de reputación**: Rating de usuarios
-5. **Notificaciones**: Alertas cuando se completa una operación
-6. **Filtros y búsqueda**: Buscar operaciones por token
-7. **Historial**: Ver operaciones completadas/canceladas
-8. **Multi-chain**: Desplegar en múltiples redes
-9. **Tests E2E**: Usar Playwright o Cypress
-10. **Subgraph**: Indexar eventos con The Graph
+Balances finales:
 
-## Recursos Adicionales
+- Cuenta `0`
+  - `TKA = 900`
+  - `TKB = 1050`
+- Cuenta `1`
+  - `TKA = 1100`
+  - `TKB = 950`
+- Contrato Escrow
+  - `TKA = 0`
 
-- **Foundry Book**: https://book.getfoundry.sh/
-- **Ethers.js Docs**: https://docs.ethers.org/v6/
-- **OpenZeppelin**: https://docs.openzeppelin.com/
-- **Next.js**: https://nextjs.org/docs
-- **Solidity by Example**: https://solidity-by-example.org/
+Eso confirma que el swap atomico base funciona correctamente.
+
+## Novedades de la V2
+
+- Cada orden debe incluir expiracion.
+- Una orden puede ser publica o reservada para una address concreta.
+- El frontend ya usa `operationsCount() + getOperation()` para leer operaciones.
+- La UI muestra expiracion, orden reservada y filtros por estado.
+
+## Direcciones locales del ultimo deployment V2
+
+Si ejecutaste `./deploy.sh` en la cadena local actual, quedaron estas direcciones:
+
+- Escrow: `0x0B306BF915C4d645ff596e518fAf3F9669b97016`
+- TokenA: `0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1`
+- TokenB: `0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE`
+
+## Alcance y limitaciones de la v2
+
+- No soporta tokens fee-on-transfer.
+- No soporta partial fills.
+- No soporta fees.
+- `getAllOperations()` sigue existiendo por compatibilidad, pero el frontend ya no depende de el para operar.
+- La allowlist esta centralizada en el owner.
+- Las operaciones vencidas no se completan, pero siguen visibles en historial.
+
+## Troubleshooting
+
+### `MetaMask no se conecta`
+
+Verifica:
+
+- Que MetaMask este en `http://localhost:8545`.
+- Que la red use `Chain ID 31337`.
+- Que tengas importada alguna de las cuentas de prueba.
+
+### `Failed to parse one or more deployment addresses`
+
+Verifica:
+
+- Que `anvil` este corriendo antes de ejecutar `./deploy.sh`.
+- Que `deploy.sh` se este ejecutando contra `http://localhost:8545`.
+
+### `Insufficient allowance`
+
+Pasa cuando:
+
+- No aprobaste el token antes de crear o completar.
+
+En el frontend, los componentes ya ejecutan `approve` antes de la accion principal.
+
+### `Operation is not active`
+
+Pasa cuando:
+
+- Intentas completar o cancelar una operacion ya cerrada.
+
+### `Operation expired`
+
+Pasa cuando:
+
+- La orden ya supero su `expiresAt`.
+
+### `Reserved Order`
+
+Pasa cuando:
+
+- La orden fue creada para un fulfiller concreto y estas intentando completarla desde otra cuenta.
+
+### `Cannot complete your own operation`
+
+Pasa cuando:
+
+- El creador intenta completar la operacion que el mismo abrio.
+
+## Mejoras futuras
+
+1. Agregar fees.
+2. Permitir partial fills.
+3. Agregar historial indexado mas rico.
+4. Implementar pruebas E2E automatizadas con Playwright.
+5. Agregar indexacion por eventos.
+6. Soporte multi-chain.
+7. Mejorar UX de allowances y mapping de custom errors.
 
 ## Licencia
 
